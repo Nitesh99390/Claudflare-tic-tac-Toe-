@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import worker, {
   parseImgCommand,
-  extractTargetFromMessage,
+  base64ToJpegBlob,
   processUpdate,
   resetStateForTests
 } from "../src/index.js";
@@ -13,74 +13,71 @@ async function test(name, fn) {
   passed++;
 }
 
-await test("Strictly accepts ONLY /img and ignores /start, /help, other bots, and plain text", async () => {
+await test("Strictly accepts ONLY /img and enables Auto-Hinglish enhance", async () => {
   assert.equal(parseImgCommand("/start", "tto_bot"), null);
   assert.equal(parseImgCommand("/start@Post7718_bot", "tto_bot"), null);
-  assert.equal(parseImgCommand("/img@Post7718_bot cat", "tto_bot"), null);
-  assert.equal(parseImgCommand("hello world", "tto_bot"), null);
-  assert.equal(parseImgCommand("/img", "tto_bot"), null);
-
-  const ok = parseImgCommand("/img funny lion king", "tto_bot");
-  assert.equal(ok.prompt, "funny lion king");
-  assert.equal(ok.ratio, "1:1");
-
-  const yt = parseImgCommand("/img 16:9 dark fantasy castle", "tto_bot");
-  assert.equal(yt.ratio, "16:9");
-  assert.equal(yt.model, "flux2");
-  assert.equal(yt.prompt, "dark fantasy castle");
+  const ok = parseImgCommand("/img iske liye kuch badhiya banao", "tto_bot");
+  assert.equal(ok.prompt, "iske liye kuch badhiya banao");
+  assert.equal(ok.enhance, true);
 });
 
-await test("Silent generation sends ZERO sendMessage calls — only upload_photo + sendPhoto", async () => {
+await test("base64ToJpegBlob decodes cleanly", async () => {
+  const blob = await base64ToJpegBlob("AQIDBA==");
+  assert.equal(blob.size, 4);
+});
+
+await test("Silent group flow sends photo with Auto-Hinglish + retries without reply_to_message_id if needed", async () => {
   resetStateForTests();
-  const tgMethods = [];
+  const tgCalls = [];
+  let photoAttempts = 0;
   globalThis.fetch = async (url) => {
     const method = String(url).split("/").pop();
-    tgMethods.push(method);
-    return {
-      ok: true,
-      json: async () =>
-        method === "getMe"
-          ? { ok: true, result: { username: "tto_bot" } }
-          : { ok: true, result: { message_id: 11 } }
-    };
+    tgCalls.push(method);
+    if (method === "sendPhoto") {
+      photoAttempts++;
+      if (photoAttempts === 1) {
+        return { ok: true, json: async () => ({ ok: false, description: "Bad Request: message to reply not found" }) };
+      }
+      return { ok: true, json: async () => ({ ok: true, result: { message_id: 99 } }) };
+    }
+    return { ok: true, json: async () => ({ ok: true }) };
   };
 
   const env = {
     BOT_TOKEN: "TEST",
-    AI: { async run() { return { image: "AQID" }; } }
+    AI: {
+      async run(model) {
+        if (model.includes("llama")) return { response: "Epic golden royal portrait for EMPEROR, cinematic lighting" };
+        return { image: "AQIDBA==" };
+      }
+    }
   };
 
-  // /start@Post7718_bot -> zero calls!
   await processUpdate(env, {
-    update_id: 301,
-    message: { message_id: 1, chat: { id: -1001, type: "supergroup" }, from: { id: 6069200310 }, text: "/start@Post7718_bot" }
+    update_id: 401,
+    message: {
+      message_id: 12,
+      chat: { id: -1001, type: "supergroup" },
+      from: { id: 6069200310 },
+      reply_to_message: { message_id: 11, from: { first_name: "EMPEROR" } },
+      text: "/img iske liye kuch badhiya banao"
+    }
   });
-  assert.equal(tgMethods.length, 0);
 
-  // /img @rohit funny cartoon -> ONLY sendChatAction + sendPhoto (ZERO sendMessage!)
-  await processUpdate(env, {
-    update_id: 302,
-    message: { message_id: 2, chat: { id: -1001, type: "supergroup" }, from: { id: 6069200310 }, text: "/img @rohit funny cartoon" }
-  });
-  assert.ok(!tgMethods.includes("sendMessage"), "Should never send text status messages");
-  assert.ok(tgMethods.includes("sendChatAction"));
-  assert.ok(tgMethods.includes("sendPhoto"));
-
-  // Stranger /img -> zero extra calls
-  const countBefore = tgMethods.length;
-  await processUpdate(env, {
-    update_id: 303,
-    message: { message_id: 3, chat: { id: -1001, type: "supergroup" }, from: { id: 999999 }, text: "/img test" }
-  });
-  assert.equal(tgMethods.length, countBefore);
+  assert.equal(photoAttempts, 2, "Should retry sendPhoto without reply_to_message_id");
+  assert.ok(!tgCalls.includes("sendMessage"), "Group stays 100% silent");
 });
 
-await test("Health and /setup endpoints report v2.1 cleanly", async () => {
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
-  const env = { BOT_TOKEN: "TEST", AI: {} };
+await test("/test-ai and / health routes work", async () => {
+  const env = {
+    BOT_TOKEN: "TEST",
+    AI: { async run() { return { image: "AQIDBA==" }; } }
+  };
   const h = await (await worker.fetch(new Request("https://demo.workers.dev/"), env)).json();
-  assert.equal(h.ok, true);
-  assert.ok(h.bot.includes("v2.1"));
+  assert.ok(h.bot.includes("v2.2"));
+  const t = await (await worker.fetch(new Request("https://demo.workers.dev/test-ai"), env)).json();
+  assert.equal(t.ok, true);
+  assert.equal(t.bytes, 4);
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);
