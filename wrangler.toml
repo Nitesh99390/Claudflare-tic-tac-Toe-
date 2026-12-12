@@ -1,8 +1,9 @@
 name = "tictacpro-bot"
-main = "src/worker.js"
+main = "src/index.js"
 compatibility_date = "2024-11-01"
 
-# Cloudflare Dashboard Setup:
-# 1. Settings -> Variables & Secrets -> Add Secret: BOT_TOKEN
-# 2. Settings -> Bindings -> Add KV Namespace -> Variable name: GAME_KV
-# 3. Optional Secret: WEBHOOK_SECRET (for webhook verification & /setup)
+[ai]
+binding = "AI"
+
+[vars]
+OWNER_ID = "6069200310"

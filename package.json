@@ -1,13 +1,14 @@
 {
-  "name": "tictacpro-bot",
+  "name": "pixelforge-cf-ai-bot",
   "version": "1.0.0",
+  "private": true,
   "type": "module",
-  "description": "Clean, anti-cheat Cloudflare Workers Telegram Tic-Tac-Toe Bot (Classic 3x3, Infinity No-Draw, ELO Leaderboard & Minimax AI)",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/bot.test.js"
   },
-  "engines": {
-    "node": ">=18.0.0"
-  },
-  "license": "MIT"
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
 }

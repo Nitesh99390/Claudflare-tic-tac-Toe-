@@ -1,20 +1,16 @@
-# TicTacPro — Anti-Cheat Cloudflare Workers Telegram Bot
+# PixelForge AI Studio v2.0 — Private Cloudflare Workers AI Bot
 
-Ultra-fast, zero-dependency inline-button **Tic-Tac-Toe** bot on Cloudflare Workers.
+Owner-only (`6069200310`) Telegram AI Image Studio powered by **FLUX.1 Schnell** + **FLUX.2 Klein 9B** + **Llama 3.2 Magic Prompt**.
 
-## Features & Anti-Cheat
-- **Classic 3×3 (Ranked 1v1)** + **Infinity 3×3 (No-Draw — max 3 pieces each, oldest fades with `⚠️`)**
-- **3 AI Levels:** Easy, Medium, Unbeatable Minimax (unranked practice)
-- **Strict Anti-Cheat:**
-  - Server-side `cb.from.id` turn verification (spectators cannot interfere)
-  - Monotonic `moveSeq` lock inside `callback_data` (blocks double-tap & race conditions)
-  - Self-play block + **3 ranked matches/hour per pair** anti-farming limit
-  - **30-second AFK Claim Win** button (stops opponent stalling)
-  - Reply-to-friend `/ttt` locked opponent challenge + Forfeit button
-- **Inline Mode (`@bot`)** works in any chat or group.
+- **Zero External API Keys** (built-in `AI` binding)
+- **Zero KV / Zero D1 Database**
+- **16:9 YouTube Thumbnails (`/yt`) & 9:16 Covers/Reels (`/cover`)**
+- **AI Photo Editing** (send photo + caption, or reply `/edit <prompt>`)
+- **Group `@tag` & Reply Support** (owner-only, ignores normal group chats)
 
-## Deploy on Cloudflare (60 Seconds)
-1. Push to GitHub → Cloudflare Dashboard → **Workers & Pages → Import a repository** → Deploy.
-2. Add Secret `BOT_TOKEN` in Worker **Settings → Variables & Secrets**.
-3. Bind KV Namespace **`GAME_KV`** in **Settings → Bindings**.
-4. Visit `https://YOUR-WORKER.workers.dev/setup` once in browser.
+## Auto-Deploy (Existing `Claudflare-tic-tac-Toe-` Repo)
+
+`wrangler.toml` already uses `name = "tictacpro-bot"` and `OWNER_ID = "6069200310"`.
+Push this folder to `main`, then open:
+
+`https://tictacpro-bot.bhuimharniteshbhuimhar.workers.dev/setup`
